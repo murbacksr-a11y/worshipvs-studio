@@ -1,0 +1,93 @@
+{
+  "name": "worshipvs-studio",
+  "version": "1.0.0",
+  "description": "Criador Profissional de VS e Separador de Áudios com IA (PT-BR)",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "concurrently \"vite\" \"tsc -p tsconfig.electron.json && wait-on http://localhost:5173 && electron .\"",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:renderer && npm run build:electron",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "br.worshipvs.studio",
+    "productName": "WorshipVS Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/worshipvs-backend",
+        "to": "backend"
+      },
+      {
+        "from": "../reaper",
+        "to": "reaper"
+      },
+      {
+        "from": "../models/kokoro",
+        "to": "models/kokoro"
+      },
+      {
+        "from": "../resources/bin",
+        "to": "bin"
+      },
+      {
+        "from": "../resources/models",
+        "to": "models"
+      },
+      {
+        "from": "../resources/samples",
+        "to": "samples"
+      },
+      {
+        "from": "../models/piper",
+        "to": "models/piper"
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WorshipVS Studio"
+    }
+  }
+}

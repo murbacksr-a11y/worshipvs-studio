@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Electron
+node_modules/
+frontend/dist/
+frontend/dist-electron/
+frontend/release/
+
+# Modelos de IA & Projetos locais
+models/
+projects/
+resources/
+dist_igreja/
+Click_and_Guide_Samples/
+projetos_teste_saida/
+reaper/
+logs/
+backend/build/
+backend/dist/
+*.ckpt
+*.onnx
+*.pth
+*.bin
+*.wav
+*.mp3
+*.exe
+*.zip
+*.rpp-bak
