@@ -141,9 +141,9 @@ class ProjectManager:
         routing_mode: RoutingMode = RoutingMode.SPLIT_LR,
         processing_profile: ProcessingProfile = ProcessingProfile.MAXIMA_FIDELIDADE,
         click_timbre: ClickTimbre = "ableton",
-        count_in_bars: int = 1,
+        count_in_bars: int = 2,
         accent_first_beat: bool = True,
-        guide_voice_id: str = "piper_faber",
+        guide_voice_id: str = "multitracks_ptbr",
         auto_normalize: bool = True,
     ) -> VSProject:
         project_id = uuid.uuid4().hex[:10]

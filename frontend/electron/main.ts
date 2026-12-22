@@ -8,14 +8,39 @@ let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
 let backendProc: ChildProcess | null = null;
 
-const BACKEND_PORT = process.env.WORSHIPVS_PORT || "8765";
+const BACKEND_PORT = process.env.WORSHIPVS_PORT || (app.isPackaged ? "8766" : "8765");
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}/api/health`;
 const IS_PLAYER_ONLY = process.argv.includes("--player-only");
 
 function checkBackendAlive(): Promise<boolean> {
   return new Promise((resolve) => {
     const req = http.get(BACKEND_URL, (res) => {
-      resolve(res.statusCode === 200);
+      if (res.statusCode !== 200) {
+        res.resume();
+        resolve(false);
+        return;
+      }
+      let raw = "";
+      res.on("data", (chunk) => {
+        raw += chunk.toString();
+      });
+      res.on("end", () => {
+        try {
+          const data = JSON.parse(raw) as { status?: string; is_frozen?: boolean };
+          if (data?.status !== "ok") {
+            resolve(false);
+            return;
+          }
+          // No modo empacotado, nunca reaproveita servidor dev/.bat (is_frozen !== true)
+          if (app.isPackaged && data.is_frozen !== true) {
+            resolve(false);
+            return;
+          }
+          resolve(true);
+        } catch {
+          resolve(false);
+        }
+      });
     });
     req.on("error", () => resolve(false));
     req.setTimeout(1000, () => {
@@ -140,6 +165,7 @@ function createWindow(): void {
     title: "WorshipVS Studio — Criador Profissional de VS & Separador com IA",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      additionalArguments: [`--api-port=${BACKEND_PORT}`],
       contextIsolation: true,
       nodeIntegration: false,
     },

@@ -134,12 +134,13 @@ def _resolve_multitracks_files(cue_text: str, section: SongSection | None = None
         out.extend(sec_wavs)
         return out
 
-    # Verifica se corresponde exatamente ao nome padrão da seção (ex: "Refrão", "Verso 2", "Introdução")
+    # Verifica se corresponde ao nome da seção (ex: "Refrão", "Verso 2", "Introdução")
     if section is not None:
-        sec_default = section.name.lower()
+        sec_default = re.sub(r"[.,!?;:]", " ", section.name.lower()).strip()
         sec_type_l = section.type.value.lower()
         if txt_clean in (sec_default, sec_type_l, "introdução", "intro", "introdução 1 2 3 4"):
-            return _resolve_section_wav(section, txt_clean)
+            # Prefere o nome completo numerado (ex: "Verso 2") para acionar WAVs numerados da Multitracks
+            return _resolve_section_wav(section, sec_default if re.search(r"\b[1-6]\b", sec_default) else txt_clean)
 
     # Tentativa por palavras-chave padrão mesmo sem section object
     return _resolve_section_wav(section, txt_clean)
@@ -281,6 +282,12 @@ def synthesize_cue_wav(
             mono = np.concatenate(parts)
 
     if mono is None:
+        if voice_id == "multitracks_ptbr":
+            logger.warning(
+                "Sample Multitracks não encontrado para '%s' (seção=%s); usando fallback TTS.",
+                text,
+                section.name if section else None,
+            )
         # Para evitar gagueira de frases longas no TTS, separa números se houver vírgula
         if "," in text and any(d in text for d in ("1", "2", "3", "4")):
             tokens = [t.strip() for t in text.split(",") if t.strip()]
@@ -311,6 +318,21 @@ def _compute_cue_start_sec(
     analysis: MusicalAnalysis,
     lead_in_beats: float,
 ) -> float:
+    """
+    Ancora a Voz Guia no Tempo 1 real (`downbeat`) do compasso imediatamente anterior à seção.
+    Se a fala for maior que aquele compasso, recua mais 1 compasso inteiro (2 compassos antes),
+    mantendo a fala sempre cravada no Click 1 mesmo em músicas ao vivo com BPM variável.
+    """
+    dbs = analysis.downbeats or []
+    if dbs:
+        idx = int(np.searchsorted(dbs, sec_start - 0.05, side="left")) - 1
+        if idx >= 0:
+            bar_start = float(dbs[idx])
+            if (sec_start - bar_start) >= (cue_dur + 0.05):
+                return max(0.0, bar_start)
+            if idx >= 1:
+                return max(0.0, float(dbs[idx - 1]))
+            return max(0.0, bar_start)
     beat_dur = 60.0 / max(analysis.bpm_mean, 40.0)
     lead_sec = max(cue_dur + 0.12, lead_in_beats * beat_dur)
     return max(0.0, sec_start - lead_sec)
@@ -401,7 +423,8 @@ def render_guide_track_and_cues(
             for b_idx, clip in enumerate(num_clips):
                 _place_mono(timeline, analysis.beats[beats_per_bar + b_idx], clip)
         else:
-            # 1 compasso único: "Introdução" breve ou contagem 1, 2, 3, 4 nos 4 tempos
+            # 1 compasso: anuncia '1, 2, 3, 4' cravado nos tempos do compasso
+            logger.info("Pré-contagem configurada em 1 compasso; padrão recomendado é 2 (Intro + 1-4).")
             for b_idx, clip in enumerate(num_clips):
                 _place_mono(timeline, analysis.beats[b_idx], clip)
 
@@ -471,7 +494,7 @@ def build_countin_cue_sequence(
     bpm: float,
     beats_per_bar: int,
     cues_dir: Path,
-    label_voice_id: str = "piper_faber",
+    label_voice_id: str = "multitracks_ptbr",
     speed: float = 1.05,
     section: SongSection | None = None,
 ) -> np.ndarray:

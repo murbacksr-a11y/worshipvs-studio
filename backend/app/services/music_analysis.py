@@ -421,8 +421,12 @@ def _build_sections_ptbr(
             else (f"{sec_type.value} {count}" if count > 1 else sec_type.value)
         )
 
-        cue_base = "Introdução" if sec_type == SectionType.INTRO else sec_type.value
-        cue_text = f"{cue_base}, 1, 2, 3, 4" if i == 0 else cue_base
+        cue_base = (
+            "Introdução"
+            if sec_type == SectionType.INTRO and count == 1
+            else (f"Introdução {count}" if sec_type == SectionType.INTRO else display_name)
+        )
+        cue_text = "Introdução" if (i == 0 and sec_type == SectionType.INTRO) else cue_base
         loop_cue_text = f"Repetindo {cue_base}"
 
         sections.append(
@@ -696,15 +700,20 @@ def analyze_song_structure(
                         merged.append(sec)
                 sections = merged
 
-                # Renumera IDs e nomes sequenciais após possíveis conversões/fusões
+                # Renumera IDs, nomes e textos de cue sequenciais após possíveis conversões/fusões
                 type_counts: dict[SectionType, int] = {}
                 for idx_s, sec in enumerate(sections):
                     sec.id = f"sec_{idx_s + 1}"
                     type_counts[sec.type] = type_counts.get(sec.type, 0) + 1
                     cnt = type_counts[sec.type]
                     sec.name = sec.type.value if cnt == 1 else f"{sec.type.value} {cnt}"
-                    if idx_s == 0 and sec.type == SectionType.INTRO:
-                        sec.cue_text = "Introdução, 1, 2, 3, 4"
+                    cue_lbl = (
+                        "Introdução"
+                        if sec.type == SectionType.INTRO and cnt == 1
+                        else (f"Introdução {cnt}" if sec.type == SectionType.INTRO else sec.name)
+                    )
+                    sec.cue_text = cue_lbl
+                    sec.loop_cue_text = f"Repetindo {cue_lbl}"
             except Exception as exc:
                 logger.warning("Falha ao analisar atividade vocal nas seções: %s", exc)
 

@@ -554,10 +554,13 @@ class LiveAudioEngine:
         )
         lead_samples = int(round(lead_sec * SAMPLE_RATE))
 
-        if self._queued_section_id and self._project.analysis.downbeats:
-            for db in self._project.analysis.downbeats:
+        dbs = self._project.analysis.downbeats or []
+
+        if self._queued_section_id and dbs:
+            for idx_db, db in enumerate(dbs):
                 db_s = int(round(db * SAMPLE_RATE))
-                if cursor <= db_s <= cursor + lead_samples:
+                prev_db_s = int(round(dbs[idx_db - 1] * SAMPLE_RATE)) if idx_db > 0 else max(0, db_s - lead_samples)
+                if prev_db_s <= cursor < db_s:
                     key = f"cue_{self._queued_section_id}"
                     trigger_id = f"jump_{db_s}_{key}"
                     if self._last_cue_trigger_key != trigger_id and key in self._cues:
@@ -569,7 +572,12 @@ class LiveAudioEngine:
             loop_sec = self._find_section(self._loop_section_id)
             if loop_sec:
                 end_s = int(round(loop_sec.end_sec * SAMPLE_RATE))
-                if end_s - lead_samples <= cursor < end_s:
+                trigger_s = end_s - lead_samples
+                if dbs:
+                    idx_end = int(np.searchsorted(dbs, loop_sec.end_sec - 0.05, side="left")) - 1
+                    if idx_end >= 0:
+                        trigger_s = int(round(float(dbs[idx_end]) * SAMPLE_RATE))
+                if trigger_s <= cursor < end_s:
                     key = f"loop_{loop_sec.id}"
                     trigger_id = f"loop_{self._loop_count}_{key}"
                     if self._last_cue_trigger_key != trigger_id and key in self._cues:

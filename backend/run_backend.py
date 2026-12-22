@@ -32,6 +32,38 @@ def main() -> None:
         sys.argv = [sys.argv[0]] + sys.argv[idx + 1 :]
         raise SystemExit(lyrics_main())
 
+    if "--verify-runtime" in sys.argv:
+        try:
+            import torch
+            import torchaudio
+            import torchvision
+            from audio_separator.separator.architectures.mdx_separator import MDXSeparator  # noqa: F401
+            import demucs_infer  # noqa: F401
+            import allin1_infer  # noqa: F401
+            import faster_whisper  # noqa: F401
+            import piper  # noqa: F401
+            import kokoro_onnx  # noqa: F401
+            import pedalboard  # noqa: F401
+            import soundfile  # noqa: F401
+
+            has_nms = hasattr(torch.ops.torchvision, "nms")
+            if not has_nms:
+                print("[VERIFY FAIL] torch.ops.torchvision.nms ausente!", file=sys.stderr)
+                raise SystemExit(1)
+            print(
+                f"[VERIFY OK] torch={torch.__version__} torchaudio={torchaudio.__version__} "
+                f"torchvision={torchvision.__version__} nms=True"
+            )
+            raise SystemExit(0)
+        except SystemExit:
+            raise
+        except Exception as exc:
+            import traceback
+
+            traceback.print_exc()
+            print(f"[VERIFY FAIL] {type(exc).__name__}: {exc}", file=sys.stderr)
+            raise SystemExit(1)
+
     if "--player-only" in sys.argv:
         os.environ["WORSHIPVS_PLAYER_ONLY"] = "1"
 

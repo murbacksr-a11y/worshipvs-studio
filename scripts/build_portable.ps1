@@ -56,6 +56,27 @@ Push-Location $BackendDir
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller falhou." }
 Pop-Location
 
+Write-Host "2.5/4 Validando executável compilado (binários torchvision, runtime e ausência de projetos residuais)..." -ForegroundColor Cyan
+$TvInternal = Join-Path $BackendDir "dist\worshipvs-backend\_internal\torchvision"
+if (-not (Test-Path $TvInternal)) { throw "Pasta _internal\torchvision ausente no build PyInstaller!" }
+$TvC = Get-ChildItem $TvInternal -Filter "_C*.pyd" -ErrorAction SilentlyContinue
+$TvImg = Get-ChildItem $TvInternal -Filter "image*.pyd" -ErrorAction SilentlyContinue
+if (-not $TvC -or -not $TvImg) { throw "Binários nativos do torchvision (_C*.pyd / image*.pyd) ausentes em $TvInternal!" }
+Write-Host "[OK] Binários nativos do torchvision encontrados: $($TvC.Name), $($TvImg.Name)" -ForegroundColor Green
+
+$BackendExe = Join-Path $BackendDir "dist\worshipvs-backend\worshipvs-backend.exe"
+& $BackendExe --verify-runtime
+if ($LASTEXITCODE -ne 0) { throw "Falha no gate --verify-runtime do executável compilado!" }
+
+$LeakChecks = @((Join-Path $BackendDir "dist\worshipvs-backend"), $ResourcesDir)
+foreach ($LeakDir in $LeakChecks) {
+    if (Test-Path $LeakDir) {
+        $Leaks = Get-ChildItem $LeakDir -Recurse -Filter "project.json" -ErrorAction SilentlyContinue
+        if ($Leaks) { throw "Projeto residual encontrado dentro do pacote: $($Leaks.FullName -join ', ')" }
+    }
+}
+Write-Host "[OK] Zero arquivos project.json dentro dos recursos empacotados." -ForegroundColor Green
+
 Write-Host "3/4 Compilando frontend e gerando instalador Windows (.exe NSIS)..." -ForegroundColor Cyan
 Push-Location $FrontendDir
 npm.cmd run build

@@ -187,9 +187,9 @@ def _multipart_import(mp3_path: Path, song_name: str) -> dict:
         "routing_mode": "split_lr",
         "processing_profile": "cpu_otimizado",
         "click_timbre": "ableton",
-        "count_in_bars": "1",
+        "count_in_bars": "2",
         "accent_first_beat": "true",
-        "guide_voice_id": "piper_faber",
+        "guide_voice_id": "multitracks_ptbr",
         "auto_normalize": "true",
     }
     parts: list[bytes] = []

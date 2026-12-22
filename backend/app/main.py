@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
-from app.config import KOKORO_DIR, PROJECTS_DIR, SEPARATOR_DIR, ensure_directories
+from app.config import IS_FROZEN, KOKORO_DIR, PROJECTS_DIR, SEPARATOR_DIR, ensure_directories
 from app.models.project import (
     ChannelMixerState,
     ClickConfig,
@@ -166,6 +166,8 @@ def health():
     reaper_exe = find_reaper_executable()
     return {
         "status": "ok",
+        "is_frozen": IS_FROZEN,
+        "projects_dir": str(PROJECTS_DIR),
         "ram_total_gb": round(vm.total / (1024**3), 1),
         "ram_available_gb": round(vm.available / (1024**3), 1),
         "ffmpeg_ok": shutil.which("ffmpeg") is not None,
@@ -196,9 +198,9 @@ async def import_project(
     processing_profile: ProcessingProfile = Form(ProcessingProfile.CPU_OTIMIZADO),
     target_bpm: Optional[float] = Form(None),
     click_timbre: ClickTimbre = Form("ableton"),
-    count_in_bars: int = Form(1),
+    count_in_bars: int = Form(2),
     accent_first_beat: bool = Form(True),
-    guide_voice_id: str = Form("piper_faber"),
+    guide_voice_id: str = Form("multitracks_ptbr"),
     auto_normalize: bool = Form(True),
 ):
     if os.environ.get("WORSHIPVS_PLAYER_ONLY") == "1":

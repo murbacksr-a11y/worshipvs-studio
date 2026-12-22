@@ -1238,5 +1238,67 @@ def test_setlist_pdf_and_queue_cancel(tmp_path: Path):
         pm.delete_project(dummy.id)
 
 
+def test_multitracks_guide_numbered_and_downbeat_anchor(tmp_path: Path):
+    from app.config import MULTITRACKS_GUIDES_DIR
+    from app.models.project import GuideVoiceConfig
+    from app.services.guide_tts import (
+        _compute_cue_start_sec,
+        _resolve_multitracks_files,
+        render_guide_track_and_cues,
+    )
+
+    if not MULTITRACKS_GUIDES_DIR.exists():
+        return
+
+    s_v2 = SongSection(id="s2", name="Verso 2", type=SectionType.VERSO, start_sec=16.0, end_sec=32.0, cue_text="Verso 2")
+    s_v9 = SongSection(id="s9", name="Verso 9", type=SectionType.VERSO, start_sec=40.0, end_sec=48.0, cue_text="Verso 9")
+    s_c2 = SongSection(id="s3", name="Refrão 2", type=SectionType.REFRAO, start_sec=32.0, end_sec=40.0, cue_text="Refrão 2")
+
+    f_v2 = _resolve_multitracks_files("Verso 2", section=s_v2)
+    f_v9 = _resolve_multitracks_files("Verso 9", section=s_v9)
+    f_c2 = _resolve_multitracks_files("Refrão 2", section=s_c2)
+    assert f_v2 and "Verse 2" in f_v2[0].name
+    assert f_v9 and f_v9[0].name == "Portugese - Verse.wav"
+    assert f_c2 and "Chorus 2" in f_c2[0].name
+
+    # Downbeats com variação proposital de tempo (como música ao vivo)
+    dbs = [0.0, 2.0, 4.0, 6.0, 7.9, 9.8, 11.75, 13.7, 15.65]
+    beats = []
+    for a, b in zip(dbs[:-1], dbs[1:]):
+        for i in range(4):
+            beats.append(round(a + (b - a) * (i / 4.0), 4))
+    an = MusicalAnalysis(
+        bpm_mean=120.0,
+        time_signature="4/4",
+        beats=beats,
+        downbeats=dbs,
+        count_in_sec=4.0,
+        duration_sec=18.0,
+    )
+    anchor = _compute_cue_start_sec(15.65, 0.45, an, lead_in_beats=4.0)
+    assert abs(anchor - 13.7) < 0.02
+
+    # Abertura de 2 compassos deve ter áudio em beat[0] ("Introdução") e beats[4..7] ("1..4")
+    secs = [
+        SongSection(id="sec_1", name="Intro", type=SectionType.INTRO, start_sec=4.0, end_sec=11.75, cue_text="Introdução"),
+        SongSection(id="sec_2", name="Verso", type=SectionType.VERSO, start_sec=11.75, end_sec=18.0, cue_text="Verso"),
+    ]
+    guia_wav = tmp_path / "voz_guia.wav"
+    render_guide_track_and_cues(
+        an,
+        secs,
+        GuideVoiceConfig(voice_id="multitracks_ptbr", enabled=True),
+        tmp_path / "cues",
+        guia_wav,
+        total_samples=int(18.0 * SAMPLE_RATE),
+        count_in_bars=2,
+    )
+    g_arr, sr = sf.read(str(guia_wav), dtype="float32")
+    assert float(np.max(np.abs(g_arr[0 : int(0.5 * sr)]))) > 0.1  # "Introdução"
+    assert float(np.max(np.abs(g_arr[int(2.0 * sr) : int(2.4 * sr)]))) > 0.1  # "1"
+    assert float(np.max(np.abs(g_arr[int(9.8 * sr) : int(10.3 * sr)]))) > 0.1  # "Verso" no downbeat anterior
+
+
+
 
 

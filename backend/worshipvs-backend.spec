@@ -25,6 +25,8 @@ packages_to_collect = [
     "soundfile",
     "soxr",
     "onnxruntime",
+    "torchvision",
+    "torchaudio",
     "rotary_embedding_torch",
     "faster_whisper",
     "ctranslate2",
@@ -49,6 +51,15 @@ for sp_dir in [str(Path(".").resolve() / ".venv" / "Lib" / "site-packages")] + s
     if soxr_libs.is_dir():
         for dll in soxr_libs.glob("*.dll"):
             binaries.append((str(dll), "soxr.libs"))
+        break
+
+# Garantia explícita dos binários nativos do torchvision (_C_stable.pyd, image_stable.pyd, DLLs de imagem)
+for sp_dir in [str(Path(".").resolve() / ".venv" / "Lib" / "site-packages")] + site.getsitepackages():
+    tv_dir = Path(sp_dir) / "torchvision"
+    if tv_dir.is_dir():
+        for ext in ("*.pyd", "*.dll"):
+            for bin_file in tv_dir.glob(ext):
+                binaries.append((str(bin_file), "torchvision"))
         break
 hiddenimports = [
     "uvicorn.logging",

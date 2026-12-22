@@ -25,9 +25,9 @@ export const ImportModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
     useState<ProcessingProfile>("cpu_otimizado");
   const [targetBpm, setTargetBpm] = useState("");
   const [clickTimbre, setClickTimbre] = useState<ClickConfig["timbre"]>("ableton");
-  const [countInBars, setCountInBars] = useState<number>(1);
+  const [countInBars, setCountInBars] = useState<number>(2);
   const [accentFirstBeat, setAccentFirstBeat] = useState<boolean>(true);
-  const [guideVoiceId, setGuideVoiceId] = useState<GuideVoiceConfig["voice_id"]>("piper_faber");
+  const [guideVoiceId, setGuideVoiceId] = useState<GuideVoiceConfig["voice_id"]>("multitracks_ptbr");
   const [autoNormalize, setAutoNormalize] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -266,8 +266,8 @@ export const ImportModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
                   onChange={(e) => setCountInBars(Number(e.target.value))}
                   className="w-full rounded-lg border border-stage-border bg-stage-bg px-2.5 py-1.5 text-xs text-white"
                 >
+                  <option value={2}>2 Compassos (Intro + 1-2-3-4)</option>
                   <option value={1}>1 Compasso (1-2-3-4)</option>
-                  <option value={2}>2 Compassos</option>
                   <option value={0}>Sem Pré-Contagem</option>
                 </select>
               </div>
@@ -280,10 +280,10 @@ export const ImportModal: React.FC<Props> = ({ open, onClose, onCreated }) => {
                   onChange={(e) => setGuideVoiceId(e.target.value as GuideVoiceConfig["voice_id"])}
                   className="w-full rounded-lg border border-stage-border bg-stage-bg px-2.5 py-1.5 text-xs text-white"
                 >
-                  <option value="piper_faber">Piper Faber (PT-BR Firme)</option>
+                  <option value="multitracks_ptbr">Multitracks PT-BR (Áudios Reais)</option>
+                  <option value="piper_faber">Piper Faber (PT-BR Offline)</option>
                   <option value="pf_dora">Dora (PT-BR Neural)</option>
                   <option value="pm_alex">Alex (PT-BR Masculina)</option>
-                  <option value="multitracks_ptbr">Multitracks PT-BR</option>
                 </select>
               </div>
             </div>
